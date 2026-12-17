@@ -35,27 +35,31 @@ export class GreenKartPage {
     await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
   }
 
-  async addVegetablesBelowPrice(
-    vegetableNames: string[],
-    maximumPrice: number,
+  async addProductsByPrice(
+    productNames: string[],
+    priceThreshold: number,
+    comparison: 'below' | 'above',
   ): Promise<Array<{ name: string; price: number }>> {
     const addedProducts: Array<{ name: string; price: number }> = [];
 
-    for (const vegetableName of vegetableNames) {
-      await this.searchBox.fill(vegetableName);
+    for (const productName of productNames) {
+      await this.searchBox.fill(productName);
 
-      const productCard = this.getProductCard(vegetableName);
+      const productCard = this.getProductCard(productName);
       await expect(productCard).toBeVisible();
 
       const priceText = await productCard.locator('p').first().innerText();
       const price = Number(priceText.replace(/[^\d.]/g, ''));
-      expect(Number.isFinite(price), `Could not read price for ${vegetableName}`).toBe(
+      expect(Number.isFinite(price), `Could not read price for ${productName}`).toBe(
         true,
       );
 
-      if (price < maximumPrice) {
+      const matchesPrice = comparison === 'below'
+        ? price < priceThreshold
+        : price > priceThreshold;
+      if (matchesPrice) {
         await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
-        addedProducts.push({ name: vegetableName, price });
+        addedProducts.push({ name: productName, price });
       }
     }
 

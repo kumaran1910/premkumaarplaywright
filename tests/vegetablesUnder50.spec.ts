@@ -21,9 +21,10 @@ test('buys vegetables priced below 50', async ({ page }) => {
   ];
 
   await greenKart.open();
-  const selectedVegetables = await greenKart.addVegetablesBelowPrice(
+  const selectedVegetables = await greenKart.addProductsByPrice(
     vegetables,
     50,
+    'below',
   );
 
   expect(selectedVegetables.length).toBeGreaterThan(0);
