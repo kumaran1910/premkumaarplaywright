@@ -29,18 +29,37 @@ export class GreenKartPage {
   async addProductToCart(productName: string, quantity = 1): Promise<void> {
     await this.searchBox.fill(productName);
 
-    const productCard = this.page
-      .locator('.product')
-      .filter({
-        has: this.page.getByRole('heading', {
-          name: `${productName} - 1 Kg`,
-          exact: true,
-        }),
-      });
-
+    const productCard = this.getProductCard(productName);
     await expect(productCard).toBeVisible();
     await productCard.getByRole('spinbutton').fill(String(quantity));
     await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
+  }
+
+  async addVegetablesBelowPrice(
+    vegetableNames: string[],
+    maximumPrice: number,
+  ): Promise<Array<{ name: string; price: number }>> {
+    const addedProducts: Array<{ name: string; price: number }> = [];
+
+    for (const vegetableName of vegetableNames) {
+      await this.searchBox.fill(vegetableName);
+
+      const productCard = this.getProductCard(vegetableName);
+      await expect(productCard).toBeVisible();
+
+      const priceText = await productCard.locator('p').first().innerText();
+      const price = Number(priceText.replace(/[^\d.]/g, ''));
+      expect(Number.isFinite(price), `Could not read price for ${vegetableName}`).toBe(
+        true,
+      );
+
+      if (price < maximumPrice) {
+        await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
+        addedProducts.push({ name: vegetableName, price });
+      }
+    }
+
+    return addedProducts;
   }
 
   async proceedToCheckout(
@@ -80,5 +99,17 @@ export class GreenKartPage {
     await expect(
       this.page.getByText('Thank you, your order has been placed successfully'),
     ).toBeVisible();
+  }
+
+  private getProductCard(productName: string): Locator {
+    const headingName = new RegExp(
+      `^${productName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: - 1 Kg)?$`,
+    );
+
+    return this.page.locator('.product').filter({
+      has: this.page.getByRole('heading', {
+        name: headingName,
+      }),
+    });
   }
 }
