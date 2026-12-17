@@ -26,7 +26,7 @@ export class GreenKartPage {
     return dealsPage;
   }
 
-  async addProductToCart(productName: string): Promise<void> {
+  async addProductToCart(productName: string, quantity = 1): Promise<void> {
     await this.searchBox.fill(productName);
 
     const productCard = this.page
@@ -39,10 +39,14 @@ export class GreenKartPage {
       });
 
     await expect(productCard).toBeVisible();
+    await productCard.getByRole('spinbutton').fill(String(quantity));
     await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
   }
 
-  async proceedToCheckout(productNames: string[]): Promise<void> {
+  async proceedToCheckout(
+    productNames: string[],
+    quantities: Record<string, number> = {},
+  ): Promise<void> {
     await this.page
       .getByRole('link', { name: /^Cart(?:\s+\d+)?$/ })
       .click();
@@ -55,9 +59,13 @@ export class GreenKartPage {
 
     await expect(this.page).toHaveURL(/#\/cart$/);
     for (const productName of productNames) {
-      await expect(
-        this.page.getByRole('row').filter({ hasText: `${productName} - 1 Kg` }),
-      ).toBeVisible();
+      const productRow = this.page
+        .getByRole('row')
+        .filter({ hasText: `${productName} - 1 Kg` });
+      await expect(productRow).toBeVisible();
+      await expect(productRow.getByRole('cell').nth(2)).toHaveText(
+        String(quantities[productName] ?? 1),
+      );
     }
 
     await this.page.getByRole('button', { name: 'Place Order' }).click();
