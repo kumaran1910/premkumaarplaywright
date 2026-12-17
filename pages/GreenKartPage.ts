@@ -1,0 +1,76 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export class GreenKartPage {
+  private readonly searchBox: Locator;
+
+  constructor(private readonly page: Page) {
+    this.searchBox = page.getByRole('searchbox', {
+      name: 'Search for Vegetables and Fruits',
+    });
+  }
+
+  async open(): Promise<void> {
+    await this.page.goto('https://rahulshettyacademy.com/seleniumPractise/#/');
+  }
+
+  async openTopDeals(): Promise<Page> {
+    const topDealsLink = this.page.getByRole('link', {
+      name: 'Top Deals',
+      exact: true,
+    });
+    const dealsPagePromise = this.page.waitForEvent('popup');
+    await topDealsLink.press('Enter');
+
+    const dealsPage = await dealsPagePromise;
+    await dealsPage.waitForLoadState('domcontentloaded');
+    return dealsPage;
+  }
+
+  async addProductToCart(productName: string): Promise<void> {
+    await this.searchBox.fill(productName);
+
+    const productCard = this.page
+      .locator('.product')
+      .filter({
+        has: this.page.getByRole('heading', {
+          name: `${productName} - 1 Kg`,
+          exact: true,
+        }),
+      });
+
+    await expect(productCard).toBeVisible();
+    await productCard.getByRole('button', { name: 'ADD TO CART' }).click();
+  }
+
+  async proceedToCheckout(productNames: string[]): Promise<void> {
+    await this.page
+      .getByRole('link', { name: /^Cart(?:\s+\d+)?$/ })
+      .click();
+
+    const checkoutButton = this.page.getByRole('button', {
+      name: 'PROCEED TO CHECKOUT',
+    });
+    await expect(checkoutButton).toBeVisible();
+    await checkoutButton.press('Enter');
+
+    await expect(this.page).toHaveURL(/#\/cart$/);
+    for (const productName of productNames) {
+      await expect(
+        this.page.getByRole('row').filter({ hasText: `${productName} - 1 Kg` }),
+      ).toBeVisible();
+    }
+
+    await this.page.getByRole('button', { name: 'Place Order' }).click();
+  }
+
+  async completeOrder(): Promise<void> {
+    await expect(this.page).toHaveURL(/#\/country$/);
+    await this.page.getByRole('combobox').selectOption({ label: 'India' });
+    await this.page.getByRole('checkbox').check();
+    await this.page.getByRole('button', { name: 'Proceed', exact: true }).click();
+
+    await expect(
+      this.page.getByText('Thank you, your order has been placed successfully'),
+    ).toBeVisible();
+  }
+}

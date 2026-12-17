@@ -3,11 +3,22 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "install:browsers": "playwright install"
+  },
   "keywords": [],
   "type": "commonjs",
   "devDependencies": {
+    "@playwright/mcp": "^0.0.86",
     "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.11",
+    "allure-playwright": "^3.16.0",
+    "typescript": "^7.0.2"
   }
 }
